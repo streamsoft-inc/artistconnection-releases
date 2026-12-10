@@ -37,6 +37,20 @@ Auto-updates are served from this repository on two channels:
 
 See the [Releases](../../releases) page for the latest installers.
 
+## Publishing: the "Latest" release
+
+Installed desktop apps look for updates only in the release marked **Latest**. They take their feed
+file from it: `ac-mac.yml`, `ac.yml`, `pas-mac.yml` or `pas.yml`. This repository also holds the
+Android and Fire TV releases, so:
+
+- Publish a desktop release, or mark it Latest, only with all four feed files in it.
+- Never mark an Android or Fire TV release Latest. Publish it with `gh release create … --latest=false`,
+  or untick **Set as the latest release**.
+- To repair: `gh release edit v<newest desktop version> --latest`.
+
+Every change to a release here runs the [update feed check](.github/workflows/update-feed.yml). It
+fails, and GitHub emails whoever made the change, when an installed app could not update.
+
 ---
 
 Maintained by [Streamsoft Inc.](https://streamsoft.tv)

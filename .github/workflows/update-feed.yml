@@ -1,0 +1,54 @@
+name: Update feed
+
+# Installed Artist Connection and Pure Audio Streaming desktop apps look for
+# updates only in the release this repository marks "Latest", and take their
+# feed files from it: ac-mac.yml, ac.yml, pas-mac.yml and pas.yml. This
+# repository also holds the Android and Fire TV releases. If "Latest" lands on
+# a release without those four files, installed apps cannot update, and nothing
+# else says so.
+#
+# This runs on every change to a release, whatever the product. It reads the
+# feed the way an installed app does, with no credentials. A failed run means
+# some installed app cannot update until the releases are put right; its log
+# names the problem and the command that repairs it.
+#
+# The two scripts under .github/update-feed-check/ are copies of the desktop
+# app's desktop/update-feed.js and desktop/scripts/check-update-feed.js. Keep
+# them identical to those.
+
+on:
+  release:
+    types: [published, unpublished, released, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Publishing one release sends several events at once; one check is enough.
+concurrency:
+  group: update-feed
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Give GitHub a moment to move "Latest" after the change.
+      - name: Let the change settle
+        if: github.event_name == 'release'
+        run: sleep 30
+
+      # No install: the check has no dependencies.
+      - name: Can installed desktop apps find updates?
+        run: node .github/update-feed-check/scripts/check-update-feed.js --repo "$GITHUB_REPOSITORY"
